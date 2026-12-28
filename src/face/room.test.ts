@@ -14,11 +14,26 @@ afterEach(leaveRoom)
 it('requires consecutive evidence after each loss and rejects invalid frames', () => {
   register()
   const read = verifier('甲')
-  for (const bad of ['missing', 'multiple', sample(1), sample(NaN), new Float32Array(0)] as const) {
+  for (const bad of ['stale', 'multiple', sample(1), sample(NaN), new Float32Array(0)] as const) {
     expect(read(sample())).not.toBe(true)
     expect(read(sample())).toBe(true)
     expect(read(bad)).not.toBe(true)
   }
+})
+it('tolerates brief tracking loss and small pose changes only after unlocking', () => {
+  register()
+  const read = verifier('甲')
+  expect(read('missing')).not.toBe('retry')
+  expect(read(sample(.39))).not.toBe(true)
+  expect(read(sample(.23))).not.toBe(true)
+  expect(read(sample(.23))).toBe(true)
+  expect(read('missing')).toBe('retry')
+  expect(read(sample(.39))).toBe(true)
+  expect(read(sample(.46))).not.toBe(true)
+  expect(read(sample(.39))).not.toBe(true)
+  expect(read(sample())).not.toBe(true)
+  expect(read(sample())).toBe(true)
+  expect(read(sample(.39))).not.toBe(true)
 })
 it('rejects duplicate enrollment, other players, and close calls', () => {
   register()

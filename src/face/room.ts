@@ -25,14 +25,18 @@ function distance(a: Float32Array, b: Float32Array) {
 export function verifier(name: string, pin?: string) {
   const samples: Float32Array[] = []
   let hits = 0
-  return (frame: Float32Array | 'missing' | 'multiple') => {
+  // Only a strong match can establish or refresh the local pose reference.
+  let anchor: Float32Array | undefined
+  return (frame: Float32Array | 'missing' | 'multiple' | 'stale') => {
     const reset = (message: string) => {
+      anchor = undefined
       hits = 0
       samples.length = 0
       return message
     }
     if (frame === 'multiple') return reset('偵測到多張人臉，請單獨入鏡')
-    if (frame === 'missing' || frame.length !== 128 || !frame.every(Number.isFinite)) return reset('請靠近並正對鏡頭')
+    if (frame === 'missing' && anchor && enrolled(name)) return 'retry'
+    if (typeof frame === 'string' || frame.length !== 128 || !frame.every(Number.isFinite)) return reset('請靠近並正對鏡頭')
     let own = Infinity, other = Infinity
     for (const [owner, profile] of profiles) {
       const d = Math.min(...profile.samples.map(s => distance(frame, s)))
@@ -46,8 +50,15 @@ export function verifier(name: string, pin?: string) {
       samples.push(frame)
       if (samples.length < 3) return '註冊中 · ' + samples.length + ' / 3'
       profiles.set(name, { samples: [...samples], pin })
-    } else if (own > .34 || other - own < .08) return reset('無法確認身分')
-    else if (++hits < 2) return '正在辨識'
+    } else {
+      if (other - own < .08) return reset('無法確認身分')
+      if (own > .34) {
+        if (anchor && own <= .43 && distance(anchor, frame) <= .28) return true
+        return reset('無法確認身分')
+      }
+      if (!anchor && ++hits < 2) return '正在辨識'
+    }
+    anchor = frame
     return true
   }
 }

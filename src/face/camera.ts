@@ -10,12 +10,14 @@ export function watchFace(video: HTMLVideoElement, verify: ReturnType<typeof ver
   let stopped = false
   let stream: MediaStream | undefined
   let timer = 0, watchdog = 0, lastTime = -1
+  let retryTimer = 0
   const frame = document.createElement('canvas')
 
   function stop() {
     stopped = true
     clearTimeout(timer)
     clearTimeout(watchdog)
+    clearTimeout(retryTimer)
     stream?.getTracks().forEach(track => track.stop())
     video.srcObject = null
     frame.width = 0
@@ -67,15 +69,25 @@ export function watchFace(video: HTMLVideoElement, verify: ReturnType<typeof ver
           const result = await model.scan(frame)
           if (stopped) return
           if (document.hidden) return fail()
-          clearTimeout(watchdog)
           // The first descriptor can compile WebGL shaders for several seconds.
           // Discard stale evidence even during warm-up. Only extend the timer while covered.
-          const decision = verify(performance.now() - then > 800 ? 'missing' : result)
-          watchdog = window.setTimeout(fail, decision === true ? 950 : 15000)
-          report(decision)
+          const decision = verify(performance.now() - then > 800 ? 'stale' : result)
+          if (decision === 'retry') {
+            // A missed detection gets one bounded window. Never extend it on repeats.
+            if (!retryTimer) retryTimer = window.setTimeout(() => {
+              retryTimer = 0
+              report(verify('stale'))
+            }, 350)
+          } else {
+            clearTimeout(retryTimer)
+            retryTimer = 0
+            clearTimeout(watchdog)
+            watchdog = window.setTimeout(fail, decision === true ? 950 : 15000)
+            report(decision)
+          }
         } finally { computing = false }
       }
-      if (!stopped) timer = window.setTimeout(() => tick().catch(fail), 145)
+      if (!stopped) timer = window.setTimeout(() => tick().catch(fail), retryTimer ? 65 : 145)
     }
     await tick()
   }

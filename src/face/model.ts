@@ -16,7 +16,7 @@ export async function scan(frame: HTMLCanvasElement) {
   const faces = await api.detectAllFaces(frame, options)
   if (faces.length > 1) return 'multiple'
   const face = faces[0]
-  if (!face || face.score < .65 || face.box.width < frame.width * .18) return 'missing'
+  if (!face || face.score < .5 || face.box.width < frame.width * .15) return 'missing'
   const [crop] = await api.extractFaces(frame, [face])
   if (!crop) return 'missing'
   const landmarks = await api.nets.faceLandmark68TinyNet.detectLandmarks(crop)

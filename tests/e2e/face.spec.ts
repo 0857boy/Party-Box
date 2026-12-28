@@ -46,7 +46,8 @@ test('real model loads locally and processes synthetic camera frames', async ({ 
           for (const x of [0,160]) ctx.drawImage(image, 2*w, 0, w, h*.75, x, 80, 160, 160)
         } else if (i >= 0) {
           const w = image.width / 3, h = image.height / 3
-          ctx.drawImage(image, i % 3 * w, Math.floor(i / 3) * h, w, h * .75, 0, 0, 320, 320)
+          const offset = document.body.dataset.move ? 12 * Math.sin(performance.now() / 220) : 0
+          ctx.drawImage(image, i % 3 * w, Math.floor(i / 3) * h, w, h * .75, offset, 0, 320, 320)
         }
         if (track.readyState === 'live') requestAnimationFrame(draw)
       }
@@ -58,6 +59,11 @@ test('real model loads locally and processes synthetic camera frames', async ({ 
   await expect(page.getByText(/請靠近並正對鏡頭/)).toBeVisible({timeout:25000})
   await page.evaluate(() => document.body.dataset.tile = '2')
   await expect(page.locator('.identity-info')).toBeVisible({timeout:12000})
+  const original = await page.locator('.identity-info').elementHandle()
+  await page.evaluate(() => document.body.dataset.move = '1')
+  await page.waitForTimeout(1600)
+  expect(await original!.evaluate(el => el.isConnected)).toBe(true)
+  await page.evaluate(() => delete document.body.dataset.move)
   await page.evaluate(() => document.body.dataset.tile = '10')
   await expect(page.getByText(/偵測到多張人臉/)).toBeVisible()
   await expect(page.locator('.identity-info')).toHaveCount(0)
