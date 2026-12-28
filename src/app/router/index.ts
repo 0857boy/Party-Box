@@ -20,9 +20,7 @@ import FakeArtistRevealView from '@/games/fake-artist/views/FakeArtistRevealView
 import FakeArtistPlayView from '@/games/fake-artist/views/FakeArtistPlayView.vue'
 import FakeArtistResultView from '@/games/fake-artist/views/FakeArtistResultView.vue'
 import { hasFakeArtistSession } from '@/games/fake-artist/stores/session'
-import WavelengthSetupView from '@/games/wavelength/views/WavelengthSetupView.vue'
-import WavelengthPlayView from '@/games/wavelength/views/WavelengthPlayView.vue'
-import { hasWavelengthSession } from '@/games/wavelength/stores/session'
+import TableGame from '@/games/table/TableGame.vue'
 
 export const router = createRouter({
   history: createWebHashHistory(),
@@ -44,8 +42,10 @@ export const router = createRouter({
     { path: '/fake-artist/reveal', name: 'fake-artist-reveal', component: FakeArtistRevealView, meta: { theme: 'fake-artist', requiresFakeArtistSession: true } },
     { path: '/fake-artist/play', name: 'fake-artist-play', component: FakeArtistPlayView, meta: { theme: 'fake-artist', requiresFakeArtistSession: true } },
     { path: '/fake-artist/result', name: 'fake-artist-result', component: FakeArtistResultView, meta: { theme: 'fake-artist', requiresFakeArtistSession: true } },
-    { path: '/wavelength/setup', name: 'wavelength-setup', component: WavelengthSetupView, meta: { theme: 'wavelength' } },
-    { path: '/wavelength/play', name: 'wavelength-play', component: WavelengthPlayView, meta: { theme: 'wavelength', requiresWavelengthSession: true } },
+    ...(['bomb', 'sync', 'influence'] as const).map(game => ({
+      path: '/' + game + '/setup', name: game + '-setup', component: TableGame,
+      props: { game }, meta: { theme: game }
+    })),
     { path: '/:pathMatch(.*)*', redirect: '/' }
   ],
   scrollBehavior: (to, from) => {
@@ -60,5 +60,4 @@ router.beforeEach((to) => {
   if (to.meta.requiresUndercoverSession && !hasUndercoverSession()) return { name: 'undercover-setup' }
   if (to.meta.requiresCharadesSession && !hasCharadesSession()) return { name: 'charades-setup' }
   if (to.meta.requiresFakeArtistSession && !hasFakeArtistSession()) return { name: 'fake-artist-setup' }
-  if (to.meta.requiresWavelengthSession && !hasWavelengthSession()) return { name: 'wavelength-setup' }
 })

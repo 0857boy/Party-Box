@@ -1,4 +1,4 @@
-import { Crown, Fingerprint, MapPin, Paintbrush, Radio, Sparkles, Theater } from '@lucide/vue'
+import { Crown, Fingerprint, MapPin, Paintbrush, Bomb, ListOrdered, ScanEye, Sparkles, Theater } from '@lucide/vue'
 import type { PartyGame } from '@/types/game'
 
 export const gamesRegistry: readonly PartyGame[] = [
@@ -55,17 +55,22 @@ export const gamesRegistry: readonly PartyGame[] = [
     accent: '畫布青'
   },
   {
-    id: 'wavelength',
-    name: '默契頻道',
-    eyebrow: '光譜猜心 · 2–12 人',
-    description: '一個線索，一個藏起來的目標。討論它落在兩個極端之間的哪裡，轉動指針揭曉默契。',
-    minPlayers: 2,
-    maxPlayers: 12,
-    theme: 'wavelength',
-    icon: Radio,
-    routeName: 'wavelength-setup',
-    available: true,
-    accent: '電波紫'
+    id: 'bomb', name: '炸彈傳聲筒', eyebrow: '限時接力 · 2–16 人',
+    description: '說出符合主題的答案，馬上把手機傳出去。誰會接到最後一棒？',
+    minPlayers: 2, maxPlayers: 16, theme: 'bomb', icon: Bomb,
+    routeName: 'bomb-setup', available: true, accent: '火花橘'
+  },
+  {
+    id: 'sync', name: '心有靈犀', eyebrow: '合作排序 · 2–10 人',
+    description: '全桌選一題，各自用例子暗示秘密數字。你們能一起排對順序嗎？',
+    minPlayers: 2, maxPlayers: 10, theme: 'sync', icon: ListOrdered,
+    routeName: 'sync-setup', available: true, accent: '電波紫'
+  },
+  {
+    id: 'influence', name: '誰在帶風向', eyebrow: '問答推理 · 4–10 人',
+    description: '限時問出答案，再回想剛才那句神提問。到底誰早就知道答案？',
+    minPlayers: 4, maxPlayers: 10, theme: 'influence', icon: ScanEye,
+    routeName: 'influence-setup', available: true, accent: '冰川藍'
   },
   {
     id: 'spyfall',

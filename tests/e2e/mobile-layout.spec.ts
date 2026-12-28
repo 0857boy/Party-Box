@@ -19,7 +19,7 @@ test('all setups show compact defaults, editors preserve context and long names 
     { game: 'undercover', action: '抽詞並分配' },
     { game: 'charades', action: '建立牌庫並分隊' },
     { game: 'fake-artist', action: '抽題並分配身份' },
-    { game: 'wavelength', action: '開始調頻' }
+    ...['bomb', 'sync', 'influence'].map(game => ({ game, action: '開始遊戲' }))
   ]
   for (const setup of setups) {
     await page.goto(`/#/${setup.game}/setup`)

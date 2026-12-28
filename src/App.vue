@@ -8,7 +8,7 @@ const { needRefresh, offlineReady, updateServiceWorker } = useRegisterSW()
 
 <template>
   <AppShell>
-    <RouterView />
+    <RouterView :key="$route.path" />
     <UpdateToast
       :need-refresh="needRefresh"
       :offline-ready="offlineReady"

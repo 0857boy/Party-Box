@@ -2,16 +2,18 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 
 export function useCountdownTimer(initialSeconds: number, onFinished: () => void) {
   const secondsLeft = ref(initialSeconds)
+  const total = ref(initialSeconds)
   const running = ref(false)
   let intervalId: number | undefined
   let deadline = 0
 
-  const progress = computed(() => Math.max(0, Math.min(1, secondsLeft.value / initialSeconds)))
+  const progress = computed(() => Math.max(0, Math.min(1, secondsLeft.value / total.value)))
 
-  function start(): void {
+  function start(duration = initialSeconds): void {
     stopInterval()
-    secondsLeft.value = initialSeconds
-    deadline = Date.now() + initialSeconds * 1000
+    total.value = duration
+    secondsLeft.value = duration
+    deadline = Date.now() + duration * 1000
     running.value = true
     intervalId = window.setInterval(tick, 200)
   }

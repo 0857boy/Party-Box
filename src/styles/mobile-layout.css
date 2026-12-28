@@ -31,7 +31,7 @@
   .setup-layout { gap: 18px; padding-block: 20px; }
   .setup-intro h1 { margin: 8px 0; font-size: clamp(1.8rem, 7.5vw, 2.5rem); line-height: 1.15; }
   .setup-intro h1 br { display: none; }
-  .setup-intro > p, .setup-intro > .eyebrow, .setup-intro > .undercover-rule-card, .setup-intro > .charades-round-preview, .setup-intro > .wavelength-preview { display: none; }
+  .setup-intro > p, .setup-intro > .eyebrow, .setup-intro > .undercover-rule-card, .setup-intro > .charades-round-preview { display: none; }
   .setup-intro .undercover-rules-details { margin-top: 10px; }
   .team-balance { margin-top: 14px; padding: 11px; }
   .setup-panel__header { flex-wrap: wrap; gap: 8px; }

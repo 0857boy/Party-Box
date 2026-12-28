@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-test('all five quick-start overviews fit phones and tablets without scrolling defaults', async ({ page }, testInfo) => {
+test('all seven quick-start overviews fit phones and tablets without scrolling defaults', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'Responsive matrix is covered once.')
-  for (const game of ['avalon', 'undercover', 'charades', 'fake-artist', 'wavelength']) {
+  for (const game of ['avalon', 'undercover', 'charades', 'fake-artist', 'bomb', 'sync', 'influence']) {
     await page.goto(`/#/${game}/setup`)
     for (const viewport of [{ width: 393, height: 852 }, { width: 375, height: 667 }, { width: 852, height: 393 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }]) {
       await page.setViewportSize(viewport)
