@@ -204,3 +204,37 @@
   .charades-play-page--landscape .charades-live { padding-inline: max(14px, env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px)); grid-template-rows: 48px minmax(0, 1fr) 44px; gap: 4px; padding-block: 6px; }
   .charades-play-page--landscape .charades-timer-ring { width: 48px; height: 48px; }
 }
+
+/* Keep the handoff and the next start button on the same rotated surface. */
+.app-shell:has(.charades-play-page--landscape) .update-toast,
+.charades-play-page--landscape .charades-enable-tilt:disabled,
+.charades-play-page--landscape .charades-enable-tilt:disabled + p { display: none; }
+.charades-play-page--landscape:not(.charades-play-page--live) {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right), env(safe-area-inset-top), env(safe-area-inset-bottom)) !important;
+}
+.charades-play-page--landscape .game-header { height: 52px; min-height: 0; padding-block: 3px; }
+.charades-play-page--landscape .charades-match-strip { margin-block: 0; padding-block: 0; }
+.charades-play-page--landscape .charades-match-strip span { padding-block: 3px; }
+.charades-play-page--landscape .charades-stage {
+  grid-row: 3; width: 100%; max-width: 960px; min-height: 0; padding: 6px 0;
+}
+.charades-play-page--landscape .charades-stage > section {
+  display: grid; width: 100%; height: 100%; min-height: 0; overflow-y: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-content: start; align-items: center; gap: 8px 20px; padding: 12px 18px;
+}
+.charades-play-page--landscape .charades-stage > section > * { grid-column: 1; min-width: 0; margin: 0; }
+.charades-play-page--landscape .charades-stage h1 { font-size: clamp(1.6rem, 8vmin, 3rem); margin: 0; }
+.charades-play-page--landscape .charades-stage .result-emblem { display: none; }
+.charades-play-page--landscape .charades-stage .action-dock {
+  grid-column: 2; grid-row: 1; position: sticky; top: 0; z-index: 1; background: var(--game-surface);
+}
+.charades-play-page--landscape .charades-stage :is(.charades-device-options, .charades-score-cards) {
+  grid-column: 2; grid-row: 2 / span 5; align-self: start; width: 100%;
+}
+.charades-play-page--landscape .charades-stage .charades-turn-words { grid-column: 2; width: 100%; }
+.charades-play-page--landscape .charades-stage .charades-rule-banner { padding: 8px; }
+.charades-play-page--landscape .charades-stage .charades-device-options { padding: 0; }
+.charades-play-page--landscape .charades-stage .charades-device-options select { max-width: 100%; }

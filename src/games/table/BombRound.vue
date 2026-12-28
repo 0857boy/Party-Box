@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, computed, watch } from 'vue'
-import { renderBoom, renderTicks } from './boom'
+import { prepareBombSounds, renderFuse } from './boom'
 import { Bomb, Zap } from '@lucide/vue'
 import GameButton from '@/components/ui/GameButton.vue'
 import { shuffleItems } from '@/engine/wordDeck'
@@ -19,7 +19,8 @@ const scores = computed(()=>props.names.map((name,i)=>({name,hits:hits.value.fil
 const {preferences,haptic} = useAudioManager()
 let audio: AudioContext | undefined
 let output: GainNode | undefined
-let ticks: AudioBuffer | undefined
+const sounds = prepareBombSounds()
+let turn = 0
 let fuse: AudioBufferSourceNode | undefined
 const volume = computed(() => preferences.audio.muted ? 0 : preferences.audio.masterVolume * preferences.audio.sfxVolume)
 watch(volume, value => {
@@ -32,25 +33,29 @@ function ignite(){
   if (!deck.length) deck=shuffleItems(topics)
   topic.value=deck.pop()!
   const seconds = 18+Math.floor(Math.random()*43)
-  try {
-    audio ??= new AudioContext()
-    void audio.resume().catch(()=>{})
-    output ??= audio.createGain()
-    output.gain.value = volume.value
-    output.connect(audio.destination)
-    blast ??= renderBoom(audio)
-    ticks ??= renderTicks(audio)
-    fuse = audio.createBufferSource()
-    fuse.buffer = ticks
-    fuse.loop = true
-    fuse.connect(output)
-    const now = audio.currentTime
-    fuse.playbackRate.setValueAtTime(1.1, now)
-    fuse.playbackRate.exponentialRampToValueAtTime(2.8, now + seconds * 0.85)
-    fuse.start(now)
-    fuse.stop(now + seconds)
-  } catch { /* visual feedback remains available */ }
   start(seconds)
+  const token = ++turn
+  const started = performance.now()
+  try {
+    const ctx = audio ??= new AudioContext()
+    void ctx.resume().catch(() => undefined)
+    if (!output) {
+      output = ctx.createGain()
+      output.gain.value = volume.value
+      output.connect(ctx.destination)
+    }
+    void sounds(ctx).then(([igniteClip, clock, explosion]) => {
+      if (turn !== token || !running.value || !output) return
+      blast = explosion
+      const track = renderFuse(ctx, seconds, igniteClip, clock)
+      const elapsed = (performance.now() - started) / 1000
+      if (elapsed >= seconds) return
+      fuse = ctx.createBufferSource()
+      fuse.buffer = track
+      fuse.connect(output)
+      fuse.start(0, elapsed < .06 ? 0 : elapsed)
+    }).catch(() => { /* Keep the hidden timer independent of audio. */ })
+  } catch { /* visual feedback remains available */ }
 }
 function record(i:number){
   if (!pending.value) return
@@ -59,6 +64,8 @@ function record(i:number){
   pending.value=false
 }
 function explode(){
+  ++turn
+  fuse?.stop()
   fuse?.disconnect()
   fuse = undefined
   pending.value=true
@@ -67,10 +74,16 @@ function explode(){
   if (!ctx || !blast || !output || !volume.value) return
   const burst=ctx.createBufferSource()
   burst.buffer=blast
-  burst.connect(output)
+  const level = ctx.createGain()
+  level.gain.value = .68
+  burst.connect(level).connect(output)
   burst.start()
 }
-onBeforeUnmount(()=>{void audio?.close()})
+onBeforeUnmount(() => {
+  ++turn
+  fuse?.disconnect()
+  void audio?.close().catch(() => undefined)
+})
 </script>
 <template>
   <section class="table-board" :class="{burst:pending}">

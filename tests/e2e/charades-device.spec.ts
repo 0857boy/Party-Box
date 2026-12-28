@@ -108,6 +108,13 @@ test('gyro triggers one answer per flip, requires neutral, and does not act outs
 test('fast flips change text immediately without remounting the card or waiting for feedback', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'Fast sensor cadence is covered once.')
   await page.addInitScript(() => {
+    const cues: number[] = []
+    Object.assign(window, { cues })
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      cues.push(Math.round(this.buffer!.duration * 1000))
+      return start.apply(this, args)
+    }
     Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { value: async () => 'granted', configurable: true })
     Object.defineProperty(screen.orientation, 'lock', { value: undefined, configurable: true })
   })
@@ -115,6 +122,7 @@ test('fast flips change text immediately without remounting the card or waiting 
   await ready(page)
   await page.getByRole('button', { name: '啟用翻轉操作' }).click()
   await page.getByRole('button', { name: '開始計時' }).click()
+  await expect(page.locator('.charades-countdown > strong')).toHaveText('3')
   await page.clock.runFor(2800)
   await orientation(page, 90)
   await page.clock.runFor(85)
@@ -141,6 +149,11 @@ test('fast flips change text immediately without remounting the card or waiting 
   expect(await page.evaluate(() => document.querySelector('.swipe-card') === (window as Window & { testCardSurface?: Element }).testCardSurface)).toBe(true)
   await page.clock.runFor(225)
   await expect(page.locator('.charades-feedback')).toHaveCount(0)
+  // Actual decoded clip durations in ms, in playback order.
+  const cues = await page.evaluate(() => (window as Window & { cues?: number[] }).cues)
+  expect(cues).toEqual([112, 112, 112, expect.any(Number), 295, 104])
+  expect(cues![3]).toBeGreaterThan(500)
+  expect(cues![3]).toBeLessThan(600)
   // A cancelled touch must not submit an answer when the OS handles rotation.
   const card = page.locator('.swipe-card')
   await card.dispatchEvent('pointerdown', { pointerId: 1, clientX: 200 })
@@ -153,7 +166,7 @@ test('fast flips change text immediately without remounting the card or waiting 
   await expect(page.getByRole('timer')).toHaveAttribute('aria-label', '剩餘 30 秒')
 })
 
-test('native orientation lock is released after the turn without exiting app fullscreen', async ({ page }, testInfo) => {
+test('native orientation lock spans handoff and releases when leaving tilt mode', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'Native lock lifecycle is covered once.')
   await page.addInitScript(() => {
     const state = { fullscreen: false, locks: [] as string[], unlocks: 0 }
@@ -173,6 +186,19 @@ test('native orientation lock is released after the turn without exiting app ful
   expect(locking).toEqual(['landscape'])
   await page.clock.runFor(3000)
   await page.getByRole('button', { name: '提前結束回合' }).click()
+  const stage = page.locator('.charades-play-page')
+  await expect(stage).toHaveClass(/charades-play-page--landscape/)
+  const next = page.getByRole('button', { name: '換下一隊' })
+  await expect(next).toBeInViewport({ ratio: .95 })
+  await page.screenshot({ path: '.artifacts/screenshots/charades-handoff.png' })
+  await next.click()
+  await expect(stage).toHaveClass(/charades-play-page--landscape/)
+  await expect(page.getByRole('button', { name: '開始計時' })).toBeInViewport({ ratio: .95 })
+  expect(await page.evaluate(() => (window as any).testOrientationState.unlocks)).toBe(0)
+  await page.setViewportSize({ width: 852, height: 393 })
+  await page.screenshot({ path: '.artifacts/screenshots/charades-next-ready.png' })
+  await page.getByRole('combobox', { name: '手機玩法' }).selectOption('performer')
+  await expect(stage).not.toHaveClass(/charades-play-page--landscape/)
   expect(await page.evaluate(() => (window as Window & { testOrientationState?: { fullscreen: boolean; unlocks: number } }).testOrientationState)).toMatchObject({ fullscreen: true, unlocks: 1 })
 })
 

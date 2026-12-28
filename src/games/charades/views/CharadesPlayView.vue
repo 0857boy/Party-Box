@@ -9,6 +9,7 @@ import GameButton from '@/components/ui/GameButton.vue'
 import { useCountdownTimer } from '@/composables/useCountdownTimer'
 import { useDeviceTilt } from '@/composables/useDeviceTilt'
 import { useLocalRecording } from '@/composables/useLocalRecording'
+import { useAnswerSound } from '../useAnswerSound'
 import { useLandscapeStage } from '@/composables/useLandscapeStage'
 import RecordingGallery from '@/components/game/RecordingGallery.vue'
 import { loadVersioned, saveVersioned } from '@/utils/storage'
@@ -45,6 +46,7 @@ const feedback = ref<'correct' | 'skip' | null>(null)
 const manualControls = ref(false)
 const recording = useLocalRecording()
 const tilt = useDeviceTilt(action => action === 'correct' ? correct() : skip())
+const sound = useAnswerSound()
 const landscape = useLandscapeStage()
 let countdownId: number | undefined
 let feedbackId: number | undefined
@@ -52,7 +54,10 @@ let startToken = 0
 let disposed = false
 watch(playStyle, style => {
   saveVersioned('party-box:charades:device', 1, { style })
-  if (style === 'performer') tilt.disable()
+  if (style === 'performer') {
+    tilt.disable()
+    landscape.stop()
+  }
 })
 const turnScore = computed(() => game.value?.turnGuessedCardIds.length ?? 0)
 const quick = computed(() => game.value?.settings.mode === 'quick')
@@ -70,23 +75,30 @@ function playerName(id: string): string {
 
 async function startTurn(): Promise<void> {
   if (preparing.value || countdown.value || game.value?.phase !== 'turn-ready') return
+  const audioReady = sound.prepare()
   const token = ++startToken
   interruption.value = ''
   recording.clip.value = null
   recording.message.value = ''
   preparing.value = true
-  if (playStyle.value === 'forehead' && tilt.enabled.value) landscape.start()
+  if (playStyle.value === 'forehead' && tilt.enabled.value && !landscape.active.value) landscape.start()
   if (recordEnabled.value) await recording.prepare(recordAudio.value)
+  await audioReady
   if (disposed || token !== startToken || document.hidden) return
   preparing.value = false
   countdown.value = 3
+  sound.play('tick')
   countdownId = window.setInterval(() => {
     countdown.value -= 1
-    if (countdown.value > 0) return
+    if (countdown.value > 0) {
+      sound.play('tick')
+      return
+    }
     window.clearInterval(countdownId)
     countdownId = undefined
     if (document.hidden) { cancelCountdown(); return }
     beginCharadesTurn()
+    sound.play('start')
     recording.start(`${currentTeam.value?.name} · ${currentClueGiver.value?.name}`)
     tilt.setActive(playStyle.value === 'forehead' && tilt.enabled.value)
     timer.start()
@@ -105,6 +117,7 @@ function cancelCountdown(): void {
 }
 
 function showFeedback(kind: 'correct' | 'skip'): void {
+  sound.play(kind)
   feedback.value = kind
   if (feedbackId !== undefined) window.clearTimeout(feedbackId)
   feedbackId = window.setTimeout(() => { feedback.value = null }, 220)
@@ -112,7 +125,6 @@ function showFeedback(kind: 'correct' | 'skip'): void {
 }
 
 function finishTurn(): void {
-  landscape.stop()
   tilt.setActive(false)
   endCharadesTurn()
   void finishRecording()
@@ -129,7 +141,6 @@ function correct(): void {
   showFeedback('correct')
   const outcome = guessCurrentCard()
   if (outcome !== 'continue') {
-    landscape.stop()
     timer.stop()
     tilt.setActive(false)
     void finishRecording().then(() => {
@@ -142,7 +153,7 @@ function skip(): void {
   if (!timer.running.value) return
   showFeedback('skip')
   const outcome = skipCurrentCard()
-  if (outcome === 'turn-ended') { landscape.stop(); timer.stop(); tilt.setActive(false); void finishRecording() }
+  if (outcome === 'turn-ended') { timer.stop(); tilt.setActive(false); void finishRecording() }
 }
 
 function nextTeam(): void {
@@ -158,6 +169,7 @@ function cardLabels(ids: readonly string[]): string {
 
 function visibilityChanged(): void {
   if (!document.hidden) return
+  landscape.stop()
   if (countdown.value || preparing.value) cancelCountdown()
   if (game.value?.phase === 'playing') {
     interruption.value = '切換 App 或鎖定螢幕，本回合已提前結束。'
@@ -179,7 +191,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="game && currentRound && currentTeam" class="game-page charades-page charades-play-page" :class="{ 'charades-play-page--live': game.phase === 'playing' || countdown > 0, 'charades-play-page--forehead': playStyle === 'forehead', 'charades-play-page--landscape': landscape.active.value && (game.phase === 'playing' || countdown > 0) }" :style="{ '--stage-rotation': `${landscape.rotation.value}deg` }">
+  <div v-if="game && currentRound && currentTeam" class="game-page charades-page charades-play-page" :class="{ 'charades-play-page--live': game.phase === 'playing' || countdown > 0, 'charades-play-page--forehead': playStyle === 'forehead', 'charades-play-page--landscape': landscape.active.value }" :style="{ '--stage-rotation': `${landscape.rotation.value}deg` }">
     <template v-if="countdown > 0">
       <main class="charades-countdown" aria-live="assertive"><span class="eyebrow">{{ currentTeam.name }} · {{ currentClueGiver?.name }}</span><p>{{ playStyle === 'forehead' ? '手機橫拿放額頭，螢幕朝隊友' : '提示者看題目，隊友猜答案' }}</p><strong :key="countdown">{{ countdown }}</strong><span>準備開始</span><button type="button" @click="cancelCountdown">取消倒數</button></main>
     </template>
@@ -201,9 +213,9 @@ onBeforeUnmount(() => {
           <label class="charades-record-toggle"><input v-model="recordEnabled" type="checkbox" :disabled="preparing" />錄影本回合（前鏡頭）</label>
           <template v-if="recordEnabled"><label class="charades-record-toggle"><input v-model="recordAudio" type="checkbox" :disabled="preparing" />一併錄製聲音</label><p>會請求相機{{ recordAudio ? '與麥克風' : '' }}權限。請先取得在場朋友同意；只存在此裝置、不上傳。</p></template>
           <p v-if="recording.message.value" role="status">{{ recording.message.value }}</p>
-          <details class="charades-ready-help"><summary>操作說明</summary><p>左滑跳過、右滑猜對。手機橫拿放額頭，啟用翻轉後下翻猜對、上翻跳過，翻完回正。也能開啟備用按鈕；支援的裝置會震動，iPhone Safari 以色框與文字回饋。</p></details>
+          <details class="charades-ready-help"><summary>操作說明</summary><p>左滑跳過、右滑猜對。手機橫拿放額頭，啟用翻轉後下翻猜對、上翻跳過，翻完回正。也能開啟備用按鈕；支援的裝置會震動，猜對時音效上揚，跳過時下降。</p></details>
         </div>
-        <ActionDock><GameButton block :disabled="preparing" @click="startTurn"><template #icon><Play :size="20" /></template>{{ preparing ? '等待相機權限…' : '開始計時' }}</GameButton><button v-if="preparing" type="button" @click="cancelCountdown">不錄影，取消等待</button><small v-else>先倒數 3 秒，再開始計時</small></ActionDock>
+        <ActionDock><GameButton block :disabled="preparing" @click="startTurn"><template #icon><Play :size="20" /></template>{{ preparing ? '等待相機權限…' : '開始計時' }}</GameButton><button v-if="preparing" type="button" @click="cancelCountdown">不錄影，取消等待</button><small v-else>倒數 3 秒，聽到哨聲就開始</small></ActionDock>
       </section>
     </main>
 

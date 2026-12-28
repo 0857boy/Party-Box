@@ -14,31 +14,39 @@ test('bomb passes without resetting and ends after three explosions',async ({pag
   await page.clock.install()
   await page.addInitScript(() => {
     const createSource = AudioContext.prototype.createBufferSource
-    let loops = 0
+    let fuses = 0
+    let blasts = 0
     AudioContext.prototype.createBufferSource = function () {
       const source = createSource.call(this)
       const start = source.start.bind(source)
       const disconnect = source.disconnect.bind(source)
       source.start = (...args) => {
         start(...args)
-        if (source.loop && source.buffer?.getChannelData(0).some(x => Math.abs(x)>0.1)) {
-          document.body.dataset.loops = String(++loops)
+        const buffer = source.buffer
+        if (!buffer) return
+        const data = buffer.getChannelData(0)
+        if (buffer.duration >= 18 && data.subarray(buffer.sampleRate).some(x => Math.abs(x) > .1)) {
+          document.body.dataset.fuses = String(++fuses)
+        } else if (Math.abs(buffer.duration - 2.65) < .01 && data.some(x => Math.abs(x) > .3)) {
+          document.body.dataset.blasts = String(++blasts)
         }
       }
       source.disconnect = () => {
         disconnect()
-        if (source.loop) document.body.dataset.loops = String(--loops)
+        if (source.buffer && source.buffer.duration >= 18) document.body.dataset.fuses = String(--fuses)
       }
       return source
     }
   })
   await open(page,'bomb')
+  let round = 0
   for(const label of ['點燃引信','下一輪點火','下一輪點火']){
     await page.getByText(label).click()
     await expect(page.locator('.table-board button')).toHaveCount(0)
-    await expect(page.locator('body')).toHaveAttribute('data-loops','1')
+    await expect(page.locator('body')).toHaveAttribute('data-fuses','1')
     await page.clock.fastForward(61000)
-    await expect(page.locator('body')).toHaveAttribute('data-loops','0')
+    await expect(page.locator('body')).toHaveAttribute('data-fuses','0')
+    await expect(page.locator('body')).toHaveAttribute('data-blasts', String(++round))
     await page.locator('.hit-list button').nth(1).click()
     await expect(page.locator('.table-board h1')).toContainText('玩家 2 中招')
   }

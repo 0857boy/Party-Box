@@ -61,7 +61,7 @@ export default defineConfig({
           options: { cacheName: 'party-face-1.7.15', expiration: { maxEntries: 10 } }
         }],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,wav,mp3}'],
         navigateFallback: 'index.html'
       },
       devOptions: { enabled: true }
