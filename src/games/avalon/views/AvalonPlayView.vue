@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import FaceGate from '@/face/FaceGate.vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   AlertTriangle,
@@ -90,11 +91,33 @@ function afterMission(): void {
   if (game.value?.phase === 'result') void router.replace({ name: 'avalon-result' })
 }
 
-async function finishAssassination(): Promise<void> {
+const owner = computed(() => {
+  switch (game.value?.phase) {
+    case 'mission-pass': case 'mission': return currentMissionPlayer.value
+    case 'lady-pass': case 'lady-reveal': return ladyHolder.value
+    case 'assassination-pass': case 'assassination': return assassinPlayer.value
+    default: return undefined
+  }
+})
+function unlock() {
+  switch (game.value?.phase) {
+    case 'mission-pass': return showMissionChoice()
+    case 'lady-pass': return showLadyResult()
+    case 'assassination-pass': return showAssassination()
+  }
+}
+function lock() {
+  assassinationConfirmOpen.value = false
+  assassinationTargetId.value = ''
+  const state = game.value
+  if (state?.phase === 'mission') state.phase = 'mission-pass'
+  if (state?.phase === 'lady-reveal') state.phase = 'lady-pass'
+  if (state?.phase === 'assassination') state.phase = 'assassination-pass'
+}
+
+function finishAssassination(): void {
   if (!assassinationTargetId.value) return
   assassinationConfirmOpen.value = false
-  await nextTick()
-  await new Promise((resolve) => window.setTimeout(resolve, 320))
   completeAssassination(assassinationTargetId.value)
   void router.replace({ name: 'avalon-result' })
 }
@@ -107,6 +130,7 @@ async function finishAssassination(): Promise<void> {
       <AvalonScoreBoard :state="game" :player-count="avalonSession.players.length" />
 
       <main class="play-stage">
+        <FaceGate :key="owner?.id" :name="owner?.name" @unlock="unlock" @lock="lock">
         <section v-if="game.phase === 'team-selection'" class="phase-panel">
           <span class="eyebrow"><Crown :size="15" /> LEADER'S TURN</span>
           <h1><em>{{ currentLeader?.name }}</em><br />選擇任務隊伍</h1>
@@ -259,10 +283,11 @@ async function finishAssassination(): Promise<void> {
           </div>
           <GameButton block variant="danger" :disabled="!assassinationTargetId" @click="assassinationConfirmOpen = true">確認刺殺目標</GameButton>
         </section>
+        </FaceGate>
       </main>
     </div>
 
-    <GameModal :open="assassinationConfirmOpen" title="確認最終刺殺" @close="assassinationConfirmOpen = false">
+    <GameModal v-if="assassinationConfirmOpen" :open="assassinationConfirmOpen" title="確認最終刺殺" @close="assassinationConfirmOpen = false">
       <div class="confirm-assassination"><Target :size="38" /><p>刺客確定要刺殺 <strong>{{ assassinationTarget?.name }}</strong>？確認後會立即結算並公開所有身份。</p></div>
       <template #footer><div class="modal-actions"><GameButton variant="secondary" @click="assassinationConfirmOpen = false">再想一下</GameButton><GameButton variant="danger" @click="finishAssassination">確認刺殺</GameButton></div></template>
     </GameModal>

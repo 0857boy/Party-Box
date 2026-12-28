@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { leaveRoom, roomSize } from '@/face/room'
+function exitRoom() {
+  leaveRoom()
+  window.location.reload()
+}
 import { ArrowRight, Download, Sparkles, UsersRound, WifiOff } from '@lucide/vue'
 import { gamesRegistry } from '@/app/config/gamesRegistry'
 import FullscreenControl from '@/components/ui/FullscreenControl.vue'
@@ -35,6 +40,7 @@ import FullscreenControl from '@/components/ui/FullscreenControl.vue'
         <div><span class="eyebrow">CHOOSE YOUR GAME</span><h2 id="game-library-title">今晚玩什麼？</h2></div>
         <span>{{ gamesRegistry.filter((game) => game.available).length }} 款可遊玩</span>
       </div>
+      <button v-if="roomSize()" class="local-pill" style="display:flex;margin:0 auto 18px;min-height:44px" @click="exitRoom">本房已註冊 {{ roomSize() }} 人 · 離房並清除人臉資料與進行中的遊戲</button>
       <div class="game-grid">
         <component
           :is="game.available ? 'RouterLink' : 'article'"

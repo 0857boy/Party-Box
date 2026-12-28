@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FaceGate from '@/face/FaceGate.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Check, EyeOff, HelpCircle, Palette } from '@lucide/vue'
@@ -27,8 +28,8 @@ function continueReveal(): void {
 <template>
   <div v-if="game" class="game-page fake-artist-page">
     <GameHeader title="秘密題目" :step="`FAKE ARTIST · ${currentNumber}/${fakeArtistSession.players.length}`" />
-    <main v-if="currentFakeArtistRevealPlayer" class="reveal-main page-container page-container--game">
-      <Transition name="reveal-stage" mode="out-in">
+    <main v-if="game.phase === 'reveal' && currentFakeArtistRevealPlayer" class="reveal-main page-container page-container--game">
+      <FaceGate :key="currentFakeArtistRevealPlayer.id" :name="currentFakeArtistRevealPlayer.name" :offer="stage === 'pass'" @unlock="stage = 'revealed'" @lock="stage = 'pass'">
         <PassDevice v-if="stage === 'pass'" :key="`fake-pass-${currentFakeArtistRevealPlayer.id}`" :player-name="currentFakeArtistRevealPlayer.name" :current="currentNumber" :total="fakeArtistSession.players.length" message="其他玩家請移開視線。等等不要說出看到的內容。" privacy-text="看完後會立即隱藏" @ready="stage = 'hold'" />
         <section v-else :key="`fake-role-${currentFakeArtistRevealPlayer.id}`" class="undercover-reveal-stage">
           <div class="identity-owner"><span>現在查看</span><strong>{{ currentFakeArtistRevealPlayer.name }}</strong></div>
@@ -39,7 +40,7 @@ function continueReveal(): void {
           <ActionDock><HoldToReveal v-if="stage === 'hold'" @revealed="stage = 'revealed'" />
           <template v-else><div class="hide-warning"><EyeOff :size="18" /><span>記住內容，不要念出來。</span></div><GameButton block @click="continueReveal"><template #icon><Check :size="20" /></template>{{ isLast ? '我記住了，開始作畫' : '我記住了，交給下一位' }}</GameButton></template></ActionDock>
         </section>
-      </Transition>
+      </FaceGate>
     </main>
   </div>
 </template>

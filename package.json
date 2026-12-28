@@ -19,12 +19,13 @@
     "@fontsource-variable/manrope": "latest",
     "@fontsource-variable/playfair-display": "latest",
     "@lucide/vue": "latest",
+    "@vladmandic/face-api": "1.7.15",
     "vue": "latest",
     "vue-router": "latest"
   },
   "devDependencies": {
-    "@types/node": "latest",
     "@playwright/test": "latest",
+    "@types/node": "latest",
     "@vitejs/plugin-vue": "latest",
     "autoprefixer": "latest",
     "postcss": "latest",

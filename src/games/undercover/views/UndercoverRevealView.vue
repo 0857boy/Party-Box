@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FaceGate from '@/face/FaceGate.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Check, EyeOff, Fingerprint, HelpCircle, Tag } from '@lucide/vue'
@@ -19,6 +20,7 @@ const category = computed(() => undercoverSession.gameplay ? categoryName(underc
 function hideAndContinue(): void {
   stage.value = 'pass'
   if (isLast.value) {
+    undercoverSession.currentRevealIndex += 1
     void router.replace({ name: 'undercover-play' })
     return
   }
@@ -30,7 +32,7 @@ function hideAndContinue(): void {
   <div class="game-page undercover-page">
     <GameHeader title="秘密抽詞" :step="`UNDERCOVER · ${currentNumber}/${undercoverSession.players.length}`" />
     <main v-if="currentUndercoverPlayer" class="reveal-main page-container page-container--game">
-      <Transition name="reveal-stage" mode="out-in">
+      <FaceGate :key="currentUndercoverPlayer.id" :name="currentUndercoverPlayer.name" :offer="stage === 'pass'" @unlock="stage = 'revealed'" @lock="stage = 'pass'">
         <PassDevice
           v-if="stage === 'pass'"
           :key="`undercover-pass-${currentUndercoverPlayer.id}`"
@@ -59,7 +61,7 @@ function hideAndContinue(): void {
           </template>
           </ActionDock>
         </section>
-      </Transition>
+      </FaceGate>
     </main>
   </div>
 </template>

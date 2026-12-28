@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FaceGate from '@/face/FaceGate.vue'
 import { computed, ref } from 'vue'
 import { shuffleItems } from '@/engine/wordDeck'
 import PassDevice from '@/components/game/PassDevice.vue'
@@ -81,8 +82,10 @@ function judge(correct:boolean){
     phase.value='ask'
   }
 }
+const owner = computed(() => ['pass','hold','secret'].includes(phase.value) ? props.names[cursor.value] : undefined)
 </script>
 <template>
+  <FaceGate :key="owner ? cursor : -1" :name="owner" :offer="phase === 'pass'" @unlock="phase='secret'" @lock="phase='pass'">
   <section v-if="phase==='choose'" class="table-board">
     <strong>全桌一起選一題</strong>
     <p>數字越大，例子就要越符合題目。只能舉例，不能說出數字、價格或數量。</p>
@@ -160,6 +163,7 @@ function judge(correct:boolean){
       <GameButton block @click="deal">再來一題</GameButton>
     </template>
   </section>
+  </FaceGate>
 </template>
 <style scoped>
 .table-play .question {font-size:1.5rem;line-height:1.4}

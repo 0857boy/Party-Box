@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FaceGate from '@/face/FaceGate.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, ArrowRight, Check, HelpCircle, Palette, RotateCcw, UsersRound, Vote, X } from '@lucide/vue'
@@ -101,7 +102,8 @@ function routeIfFinished(): void {
       </section>
     </main>
 
-    <main v-else-if="game.phase === 'guess-pass' && fakeArtistPlayer" class="page-container page-container--game fake-pass-stage">
+    <FaceGate v-else-if="(game.phase === 'guess-pass' || game.phase === 'guess') && fakeArtistPlayer" :key="fakeArtistPlayer.id" :name="fakeArtistPlayer.name" @unlock="beginFakeArtistGuess" @lock="guess = ''; game.phase = 'guess-pass'">
+    <main v-if="game.phase === 'guess-pass'" class="page-container page-container--game fake-pass-stage">
       <PassDevice :player-name="fakeArtistPlayer.name" :current="1" :total="1" message="你被抓到了，但還有一次猜中共同題目的翻盤機會。" privacy-text="其他玩家請不要提示答案" @ready="beginFakeArtistGuess" />
     </main>
 
@@ -110,6 +112,7 @@ function routeIfFinished(): void {
       <DrawingCanvas :strokes="game.strokes" color="#111111" disabled />
     </main>
 
+    </FaceGate>
     <main v-else-if="game.phase === 'adjudicate'" class="fake-adjudicate page-container page-container--game">
       <section class="phase-panel phase-panel--center">
         <span class="eyebrow"><Palette :size="15" /> REVEAL THE ANSWER</span><h1>假畫家猜<br /><em>「{{ game.fakeGuess }}」</em></h1><div class="fake-answer-reveal"><small>真正題目</small><strong>{{ game.prompt.answer }}</strong><span>類別 · {{ game.prompt.categoryName }}</span></div><p>若是同義詞、俗稱或合理答案，請由全桌共同判定。</p><div class="modal-actions"><GameButton variant="danger" @click="adjudicate(false)"><template #icon><X :size="18" /></template>猜錯了</GameButton><GameButton @click="adjudicate(true)"><template #icon><Check :size="18" /></template>算猜對</GameButton></div>

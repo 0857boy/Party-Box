@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FaceGate from '@/face/FaceGate.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Check, EyeOff, Info, ShieldCheck } from '@lucide/vue'
@@ -29,6 +30,7 @@ const card = computed(() => currentPlayer.value ? getAvalonRoleCard(currentPlaye
 function hideAndContinue(): void {
   stage.value = 'pass'
   if (isLast.value) {
+    avalonSession.currentRevealIndex += 1
     void router.replace({ name: 'avalon-ready' })
     return
   }
@@ -40,7 +42,7 @@ function hideAndContinue(): void {
   <div class="game-page reveal-page">
     <GameHeader title="身份分配" :step="`AVALON · ${currentNumber}/${avalonSession.players.length}`" />
     <main v-if="currentPlayer" class="reveal-main page-container page-container--game">
-      <Transition name="reveal-stage" mode="out-in">
+      <FaceGate :key="currentPlayer.id" :name="currentPlayer.name" :offer="stage === 'pass'" @unlock="stage = 'revealed'" @lock="stage = 'pass'">
         <PassDevice
           v-if="stage === 'pass'"
           :key="`pass-${currentPlayer.id}`"
@@ -52,7 +54,7 @@ function hideAndContinue(): void {
         <section v-else :key="`reveal-${currentPlayer.id}`" class="identity-layout" :class="{ 'identity-layout--revealed': stage === 'revealed' }">
           <div class="identity-card-area">
             <div class="identity-owner"><span>現在查看</span><strong>{{ currentPlayer.name }}</strong></div>
-            <RoleCard :card="card" :revealed="stage === 'revealed'" />
+            <RoleCard :card="stage === 'revealed' ? card : undefined" :revealed="stage === 'revealed'" />
             <ActionDock v-if="stage === 'hold'"><HoldToReveal @revealed="stage = 'revealed'" /></ActionDock>
           </div>
           <Transition name="role-info">
@@ -79,7 +81,7 @@ function hideAndContinue(): void {
             </div>
           </Transition>
         </section>
-      </Transition>
+      </FaceGate>
     </main>
   </div>
 </template>

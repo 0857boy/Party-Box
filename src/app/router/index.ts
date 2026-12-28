@@ -5,12 +5,12 @@ import AvalonRevealView from '@/games/avalon/views/AvalonRevealView.vue'
 import AvalonReadyView from '@/games/avalon/views/AvalonReadyView.vue'
 import AvalonPlayView from '@/games/avalon/views/AvalonPlayView.vue'
 import AvalonResultView from '@/games/avalon/views/AvalonResultView.vue'
-import { hasAvalonSession } from '@/games/avalon/stores/session'
+import { avalonSession, hasAvalonSession } from '@/games/avalon/stores/session'
 import UndercoverSetupView from '@/games/undercover/views/UndercoverSetupView.vue'
 import UndercoverRevealView from '@/games/undercover/views/UndercoverRevealView.vue'
 import UndercoverPlayView from '@/games/undercover/views/UndercoverPlayView.vue'
 import UndercoverResultView from '@/games/undercover/views/UndercoverResultView.vue'
-import { hasUndercoverSession } from '@/games/undercover/stores/session'
+import { undercoverSession, hasUndercoverSession } from '@/games/undercover/stores/session'
 import CharadesSetupView from '@/games/charades/views/CharadesSetupView.vue'
 import CharadesPlayView from '@/games/charades/views/CharadesPlayView.vue'
 import CharadesResultView from '@/games/charades/views/CharadesResultView.vue'
@@ -19,7 +19,7 @@ import FakeArtistSetupView from '@/games/fake-artist/views/FakeArtistSetupView.v
 import FakeArtistRevealView from '@/games/fake-artist/views/FakeArtistRevealView.vue'
 import FakeArtistPlayView from '@/games/fake-artist/views/FakeArtistPlayView.vue'
 import FakeArtistResultView from '@/games/fake-artist/views/FakeArtistResultView.vue'
-import { hasFakeArtistSession } from '@/games/fake-artist/stores/session'
+import { fakeArtistSession, hasFakeArtistSession } from '@/games/fake-artist/stores/session'
 import TableGame from '@/games/table/TableGame.vue'
 
 export const router = createRouter({
@@ -60,4 +60,18 @@ router.beforeEach((to) => {
   if (to.meta.requiresUndercoverSession && !hasUndercoverSession()) return { name: 'undercover-setup' }
   if (to.meta.requiresCharadesSession && !hasCharadesSession()) return { name: 'charades-setup' }
   if (to.meta.requiresFakeArtistSession && !hasFakeArtistSession()) return { name: 'fake-artist-setup' }
+  for (const [id, session] of [['avalon', avalonSession], ['undercover', undercoverSession]] as const) {
+    if (!String(to.name).startsWith(id + '-') || to.name === id + '-setup') continue
+    const ended = session.gameplay?.phase === 'result'
+    const dealing = !ended && session.currentRevealIndex < session.players.length
+    if (to.name === id + '-reveal' && !dealing) return { name: id + '-setup' }
+    if (to.name === id + '-result' && !ended) return { name: id + '-setup' }
+    if ((to.name === id + '-play' || to.name === id + '-ready') && (dealing || ended))
+      return { name: id + '-setup' }
+  }
+  if (to.meta.requiresFakeArtistSession) {
+    const phase = fakeArtistSession.game?.phase
+    const route = phase === 'reveal' ? 'reveal' : phase === 'result' ? 'result' : 'play'
+    if (to.name !== 'fake-artist-' + route) return { name: 'fake-artist-setup' }
+  }
 })
